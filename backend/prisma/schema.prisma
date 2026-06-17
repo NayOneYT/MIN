@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  password          String
+  name              String
+  bio               String?
+  avatar            String?
+  verificationCode  String?
+  isVerified        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  posts         Post[]
+  friendships   Friendship[] @relation("UserFriendships")
+  friendships2  Friendship[] @relation("UserFriendships2")
+  communityMembers CommunityMember[]
+  communities   Community[]
+  blockedFrom   BlockedUser[]
+
+  sentRequests     FriendshipRequest[] @relation("SentRequests")
+  receivedRequests FriendshipRequest[] @relation("ReceivedRequests")
+
+  conversations1 Conversation[] @relation("UserConversations1")
+  conversations2 Conversation[] @relation("UserConversations2")
+  sentMessages    Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+}
+
+model Post {
+  id         String   @id @default(uuid())
+  content    String
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  communityId String?
+  community  Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Community {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  avatar      String?
+  adminId     String
+  admin       User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members      CommunityMember[]
+  blockedUsers BlockedUser[]
+  posts        Post[]
+}
+
+model CommunityMember {
+  id           String     @id @default(uuid())
+  communityId  String
+  community    Community  @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt     DateTime   @default(now())
+
+  @@unique([communityId, userId])
+}
+
+model BlockedUser {
+  id          String     @id @default(uuid())
+  communityId String
+  community   Community  @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blockedAt   DateTime   @default(now())
+
+  @@unique([communityId, userId])
+}
+
+model Friendship {
+  id        String   @id @default(uuid())
+  userId1   String
+  user1     User     @relation("UserFriendships", fields: [userId1], references: [id], onDelete: Cascade)
+  userId2   String
+  user2     User     @relation("UserFriendships2", fields: [userId2], references: [id], onDelete: Cascade)
+  status    String   @default("accepted") // pending, accepted
+  createdAt DateTime @default(now())
+
+  @@unique([userId1, userId2])
+}
+
+model FriendshipRequest {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     String   @default("pending") // pending, accepted, rejected
+  createdAt  DateTime @default(now())
+
+  @@unique([senderId, receiverId])
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  userId1   String
+  user1     User     @relation("UserConversations1", fields: [userId1], references: [id], onDelete: Cascade)
+  userId2   String
+  user2     User     @relation("UserConversations2", fields: [userId2], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+
+  @@unique([userId1, userId2])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId     String
+  receiver       User         @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  content        String
+  createdAt      DateTime     @default(now())
+}

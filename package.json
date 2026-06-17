@@ -1,0 +1,9 @@
+{
+  "name": "min-social-network",
+  "version": "1.0.0",
+  "description": "MIN Social Network - Diploma Project",
+  "scripts": {
+    "backend": "cd backend && npm run dev",
+    "frontend": "cd frontend && npm run dev"
+  }
+}
